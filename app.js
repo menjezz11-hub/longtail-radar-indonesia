@@ -1,0 +1,142 @@
+// LongTail Radar Indonesia — prototipe
+// PENTING: data di bawah adalah DATA CONTOH untuk demo, bukan data live.
+// Adapter CoinGecko ada di main.ts (server-side, API key dari env var).
+// Jangan taruh API key di browser.
+
+const SAMPLE_DATA = [
+  { id:"contoh-sol-meme", type:"token", name:"Contoh Meme Solana", symbol:"CMEME", category:"Meme / Consumer", chain:"Solana",
+    score:72, risk:"Tinggi", liquidityUsd:85000, poolAgeDays:3, marketCapUsd:420000, volume24hUsd:61000,
+    mintAuthority:"Masih aktif (contoh)", freezeAuthority:"Sudah dicabut (contoh)", topHolderPct:18,
+    mint:"11111111111111111111111111111111",
+    why:"Volume naik tapi pool masih muda dan likuiditas tipis — khas long-tail yang harus dicek ekstra.",
+    farming:null },
+  { id:"contoh-sol-defi", type:"token", name:"Contoh DeFi Solana", symbol:"CDEFI", category:"DeFi", chain:"Solana",
+    score:84, risk:"Sedang", liquidityUsd:1250000, poolAgeDays:210, marketCapUsd:18000000, volume24hUsd:940000,
+    mintAuthority:"Sudah dicabut (contoh)", freezeAuthority:"Sudah dicabut (contoh)", topHolderPct:7,
+    mint:"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    why:"Likuiditas lebih dalam, umur pool lama, authority contoh sudah dicabut — risiko contoh lebih rendah dari meme baru.",
+    farming:null },
+  { id:"contoh-sol-ai", type:"token", name:"Contoh AI Agent Solana", symbol:"CAGENT", category:"AI Agents", chain:"Solana",
+    score:78, risk:"Sedang", liquidityUsd:460000, poolAgeDays:64, marketCapUsd:5200000, volume24hUsd:310000,
+    mintAuthority:"Sudah dicabut (contoh)", freezeAuthority:"Masih aktif (contoh)", topHolderPct:11,
+    mint:"So11111111111111111111111111111111111111112",
+    why:"Kategori AI agent sedang ramai di long-tail, tapi freeze authority contoh masih aktif — itu bendera kuning.",
+    farming:null },
+  { id:"contoh-proto-lending", type:"protocol", name:"Contoh Protokol Lending Tanpa Token", symbol:"—", category:"Lending", chain:"Solana / multi-chain",
+    score:88, risk:"Sedang", liquidityUsd:null, poolAgeDays:null, marketCapUsd:null, volume24hUsd:null, tvlUsd:240000000,
+    mintAuthority:"Tidak berlaku (belum ada token)", freezeAuthority:"Tidak berlaku (belum ada token)", topHolderPct:null,
+    mint:null,
+    why:"TVL contoh besar, belum punya token, dan bukan wrapped/staked product — kandidat launch bernilai tinggi bila suatu hari rilis token.",
+    farming:["Pakai protokolnya secara wajar (supply/borrow kecil bila paham risikonya).","Ikuti pengumuman resmi soal points / testnet.","Simpan bukti aktivitas wallet publikmu; jangan pakai banyak wallet untuk sybil."] },
+  { id:"contoh-proto-perp", type:"protocol", name:"Contoh Protokol Perp Tanpa Token", symbol:"—", category:"Derivatives", chain:"Multi-chain",
+    score:81, risk:"Tinggi", liquidityUsd:null, poolAgeDays:null, marketCapUsd:null, volume24hUsd:null, tvlUsd:96000000,
+    mintAuthority:"Tidak berlaku (belum ada token)", freezeAuthority:"Tidak berlaku (belum ada token)", topHolderPct:null,
+    mint:null,
+    why:"Volume contoh tinggi tapi produk derivatif berisiko; nilai launch bisa besar, risiko ikut besar.",
+    farming:["Pelajari risiko leverage dulu — jangan trading hanya demi points.","Kalau ikut, pakai nominal yang siap hilang.","Pantau snapshot DefiLlama dan pengumuman resmi."] },
+  { id:"contoh-proto-bridge", type:"protocol", name:"Contoh Bridge Tanpa Token", symbol:"—", category:"Bridge", chain:"Multi-chain",
+    score:69, risk:"Sedang", liquidityUsd:null, poolAgeDays:null, marketCapUsd:null, volume24hUsd:null, tvlUsd:38000000,
+    mintAuthority:"Tidak berlaku (belum ada token)", freezeAuthority:"Tidak berlaku (belum ada token)", topHolderPct:null,
+    mint:null,
+    why:"TVL contoh sedang, kategori bridge ramai pesaing — skor di bawah lending/perp contoh di atas.",
+    farming:["Bridge nominal kecil lewat jalur resmi.","Cek fee dan waktu finality sebelum kirim.","Catat tx hash publik untuk bukti."] },
+];
+
+// Struktur adapter CoinGecko (dipakai server-side di main.ts, bukan di browser).
+// Di browser kita hanya menampilkan bentuk datanya, tanpa API key.
+const CoinGeckoAdapterShape = {
+  baseUrl: "https://api.coingecko.com/api/v3",
+  // Header key hanya di server: x-cg-demo-api-key / x-cg-pro-api-key dari COINGECKO_API_KEY
+  endpoints: {
+    markets: "/coins/markets?vs_currency=usd&category=solana-ecosystem&order=market_cap_desc",
+    coin: "/coins/{id}",
+  },
+  mapToRadarItem(coin) {
+    return {
+      id: coin.id, type: "token", name: coin.name, symbol: (coin.symbol || "").toUpperCase(),
+      marketCapUsd: coin.market_cap ?? null, volume24hUsd: coin.total_volume ?? null,
+      // Likuiditas, umur pool, mint/freeze authority TIDAK ada di CoinGecko markets:
+      // harus dilengkapi dari data on-chain Solana / DEX sebelum ditampilkan sebagai live.
+      liquidityUsd: null, poolAgeDays: null, mintAuthority: "Belum dicek", freezeAuthority: "Belum dicek",
+    };
+  },
+};
+
+const fmtUsd = (v) => v == null ? "—" : "US$" + Number(v).toLocaleString("en-US");
+const $ = (id) => document.getElementById(id);
+
+function filtered() {
+  const q = $("q").value.trim().toLowerCase();
+  const type = $("type").value, risk = $("risk").value, sort = $("sort").value;
+  let rows = SAMPLE_DATA.filter((r) =>
+    (!type || r.type === type) && (!risk || r.risk === risk) &&
+    (!q || `${r.name} ${r.symbol} ${r.category}`.toLowerCase().includes(q)));
+  const key = { score:"score", liquidity:"liquidityUsd", age:"poolAgeDays" }[sort];
+  rows.sort((a,b) => (b[key] ?? -1) - (a[key] ?? -1));
+  return rows;
+}
+
+function render() {
+  const rows = filtered();
+  $("count").textContent = `(${rows.length} item contoh)`;
+  $("empty").hidden = rows.length > 0;
+  $("board").innerHTML = rows.map((r) => `
+    <button class="card" data-id="${r.id}" type="button">
+      <span class="tag">${r.type === "token" ? "Token Solana" : "Protokol tanpa token"}</span>
+      <span class="tag">${r.category}</span>
+      <h3>${r.name} ${r.symbol !== "—" ? "(" + r.symbol + ")" : ""}</h3>
+      <div class="score">${r.score}<small class="muted">/100 skor contoh</small></div>
+      <p>Risiko contoh: <strong class="risk-${r.risk}">${r.risk}</strong><br>
+      ${r.type === "token"
+        ? `Likuiditas contoh: ${fmtUsd(r.liquidityUsd)} • Umur pool: ${r.poolAgeDays} hari`
+        : `TVL contoh: ${fmtUsd(r.tvlUsd)}`}</p>
+    </button>`).join("");
+  document.querySelectorAll(".card").forEach((el) =>
+    el.addEventListener("click", () => showDetail(el.dataset.id)));
+}
+
+function showDetail(id) {
+  const r = SAMPLE_DATA.find((x) => x.id === id);
+  if (!r) return;
+  $("detail").innerHTML = `
+    <h2>${r.name} ${r.symbol !== "—" ? "(" + r.symbol + ")" : ""}</h2>
+    <p><span class="tag">${r.category}</span> <span class="tag">${r.chain}</span>
+       <span class="tag">Data contoh</span></p>
+    <p><strong>Kenapa ranking segini?</strong> ${r.why}</p>
+    <table>
+      <tr><th>Skor radar contoh</th><td>${r.score}/100</td></tr>
+      <tr><th>Risiko contoh</th><td class="risk-${r.risk}">${r.risk}</td></tr>
+      ${r.type === "token" ? `
+      <tr><th>Likuiditas contoh</th><td>${fmtUsd(r.liquidityUsd)}</td></tr>
+      <tr><th>Umur pool contoh</th><td>${r.poolAgeDays} hari</td></tr>
+      <tr><th>Market cap contoh</th><td>${fmtUsd(r.marketCapUsd)}</td></tr>
+      <tr><th>Volume 24 jam contoh</th><td>${fmtUsd(r.volume24hUsd)}</td></tr>
+      <tr><th>Mint authority</th><td>${r.mintAuthority}</td></tr>
+      <tr><th>Freeze authority</th><td>${r.freezeAuthority}</td></tr>
+      <tr><th>Holder terbesar contoh</th><td>${r.topHolderPct}%</td></tr>
+      <tr><th>Alamat mint contoh</th><td><code>${r.mint}</code></td></tr>`
+      : `<tr><th>TVL contoh</th><td>${fmtUsd(r.tvlUsd)}</td></tr>
+         <tr><th>Status token</th><td>Belum ada token (contoh) — bukan wrapped/staked product</td></tr>`}
+    </table>
+    ${r.farming ? `<h3>Langkah farming yang wajar</h3><ol>${r.farming.map((s)=>`<li>${s}</li>`).join("")}</ol>` : ""}
+    <p class="muted">Ingat: angka di atas contoh untuk demo. Sebelum keputusan apa pun, hubungkan CoinGecko API + data on-chain Solana dan cek ulang likuiditas, umur pool, serta mint/freeze authority secara live.</p>`;
+  $("detail").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+
+// Cek format alamat Solana: base58, 32–44 karakter. Hanya format, bukan bukti token aman.
+function isSolanaAddressFormat(s) {
+  return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s.trim());
+}
+$("addrForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("addr").value.trim();
+  $("addrResult").textContent = !v ? "Masukkan alamat dulu."
+    : isSolanaAddressFormat(v)
+      ? `Format alamat Solana terlihat valid (${v.length} karakter, base58). Ini BUKAN bukti token aman — tetap cek likuiditas, umur pool, dan mint/freeze authority. Lihat publik di explorer: https://solscan.io/token/${v}`
+      : "Format tidak terlihat seperti alamat Solana (harus base58, 32–44 karakter, tanpa 0 O I l).";
+});
+
+["q","type","risk","sort"].forEach((id) => $(id).addEventListener("input", render));
+render();
+// Ekspor kecil untuk pengujian lokal di Node (tidak berpengaruh di browser).
+if (typeof module !== "undefined") module.exports = { SAMPLE_DATA, isSolanaAddressFormat, CoinGeckoAdapterShape };

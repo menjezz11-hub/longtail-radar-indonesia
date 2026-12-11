@@ -1,0 +1,1 @@
+{"description":"Dashboard token Solana long-tail dan protokol tanpa token, dalam Bahasa Indonesia sederhana. Prototipe dengan data contoh.","engines":{"node":">=22"},"name":"longtail-radar-indonesia","private":true,"scripts":{"radar":"node main.ts","radar:live":"node main.ts --live","start":"python3 -m http.server 4173"},"type":"module","version":"0.1.0"}

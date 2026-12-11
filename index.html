@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LongTail Radar Indonesia — Token Solana & Protokol Tanpa Token</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div>
+    <p class="eyebrow">Prototipe bounty • Data contoh, bukan data live</p>
+    <h1>LongTail Radar Indonesia</h1>
+    <p class="sub">Dashboard sederhana untuk melihat token Solana long-tail dan protokol tanpa token, ranking nilai launch, dan cek risiko sebelum swap — dalam Bahasa Indonesia yang gampang.</p>
+  </div>
+  <div class="badge">⚠️ Contoh saja<br><small>Jangan dipakai untuk keputusan uang sebelum data live terhubung.</small></div>
+</header>
+
+<main>
+  <section class="controls" aria-label="Filter">
+    <label>Cari <input id="q" type="search" placeholder="Nama, simbol, kategori…"></label>
+    <label>Jenis
+      <select id="type">
+        <option value="">Semua</option>
+        <option value="token">Token Solana</option>
+        <option value="protocol">Protokol tanpa token</option>
+      </select>
+    </label>
+    <label>Risiko
+      <select id="risk">
+        <option value="">Semua risiko</option>
+        <option value="Rendah">Rendah</option>
+        <option value="Sedang">Sedang</option>
+        <option value="Tinggi">Tinggi</option>
+      </select>
+    </label>
+    <label>Urutkan
+      <select id="sort">
+        <option value="score">Skor radar tertinggi</option>
+        <option value="liquidity">Likuiditas contoh tertinggi</option>
+        <option value="age">Umur pool terlama</option>
+      </select>
+    </label>
+  </section>
+
+  <section>
+    <h2>Board ranking <span id="count" class="muted"></span></h2>
+    <div id="board" class="grid"></div>
+    <p id="empty" class="muted" hidden>Tidak ada hasil untuk filter ini.</p>
+  </section>
+
+  <section id="detail" class="panel" aria-live="polite">
+    <h2>Detail</h2>
+    <p class="muted">Klik kartu di atas untuk melihat detail, alasan ranking, langkah farming (untuk protokol), dan cek risikonya.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Cek sebelum swap</h2>
+    <p>Sebelum swap token long-tail apa pun, cek ini dulu. Kalau satu saja merah, berhenti dan pikir ulang.</p>
+    <ul class="check">
+      <li><strong>Likuiditas:</strong> cukup besar? Kalau likuiditas kecil, harga bisa loncat dan susah jual.</li>
+      <li><strong>Umur pool:</strong> baru hitungan menit/jam = risiko rug lebih tinggi.</li>
+      <li><strong>Mint authority:</strong> masih aktif? Artinya supply bisa ditambah. Lebih aman bila sudah dicabut / null.</li>
+      <li><strong>Freeze authority:</strong> masih aktif? Artinya token di wallet bisa dibekukan. Lebih aman bila sudah dicabut / null.</li>
+      <li><strong>Holder terbesar:</strong> kalau 1 wallet pegang porsi besar, dia bisa dump.</li>
+      <li><strong>Slippage &amp; jumlah kecil dulu:</strong> coba nominal sangat kecil, jangan langsung besar.</li>
+    </ul>
+    <div class="solana">
+      <h3>Cek alamat token Solana (publik saja)</h3>
+      <p>Masukkan alamat mint Solana untuk cek formatnya. <strong>Jangan pernah masukkan private key / seed phrase.</strong> Alat ini tidak meminta itu.</p>
+      <form id="addrForm">
+        <input id="addr" placeholder="Contoh: EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" size="48" autocomplete="off">
+        <button type="submit">Cek format</button>
+      </form>
+      <p id="addrResult" class="muted"></p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Cara data live akan disambungkan</h2>
+    <p><strong>CoinGecko API</strong> jadi inti data harga, market cap, volume, dan kategori token long-tail. API key dibaca dari environment variable <code>COINGECKO_API_KEY</code> di <code>main.ts</code> — tidak pernah di-hardcode di kode dan tidak ditaruh di browser.</p>
+    <p><strong>Solana</strong> dipakai untuk alamat mint, link explorer publik, dan (nanti) connect wallet publik untuk membaca saldo — tanpa meminta private key.</p>
+    <p><strong>DefiLlama snapshot</strong> (untuk make.fun) dipakai di <code>main.ts</code> untuk menyaring protokol tanpa token dan bukan wrapped/staked product, lalu ranking berdasarkan TVL, umur, dan aktivitas contoh.</p>
+  </section>
+</main>
+
+<footer>
+  <p>LongTail Radar Indonesia — prototipe. Data di halaman ini adalah <strong>data contoh</strong> untuk demo. Bukan nasihat keuangan.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
