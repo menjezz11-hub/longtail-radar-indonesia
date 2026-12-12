@@ -9,14 +9,21 @@
 <body>
 <header>
   <div>
-    <p class="eyebrow">Prototipe bounty • Data contoh, bukan data live</p>
+    <p class="eyebrow">Prototipe bounty • Data live CoinGecko + contoh berlabel</p>
     <h1>LongTail Radar Indonesia</h1>
     <p class="sub">Dashboard sederhana untuk melihat token Solana long-tail dan protokol tanpa token, ranking nilai launch, dan cek risiko sebelum swap — dalam Bahasa Indonesia yang gampang.</p>
   </div>
-  <div class="badge">⚠️ Contoh saja<br><small>Jangan dipakai untuk keputusan uang sebelum data live terhubung.</small></div>
+  <div class="badge">⚠️ Tetap hati-hati<br><small>Harga/market cap/volume token di board live adalah data asli CoinGecko. Skor risiko adalah perkiraan dari data itu saja, bukan jaminan aman. Bukan nasihat keuangan.</small></div>
 </header>
 
 <main>
+  <section aria-label="Data live CoinGecko">
+    <h2>Token ekosistem Solana — data live CoinGecko <span id="liveCount" class="muted"></span></h2>
+    <p id="liveStatus" class="muted">Mengambil data live dari CoinGecko…</p>
+    <div id="liveBoard" class="grid"></div>
+    <p class="muted">Sumber: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> (endpoint publik <code>coins/markets</code>, kategori <code>solana-ecosystem</code>, tanpa API key di browser). Stablecoin dikeluarkan dari board ini supaya token long-tail lebih terlihat. <strong>Skor radar live</strong> dihitung hanya dari market cap, rasio volume/market cap, dan besar perubahan harga 24 jam — bukan dari likuiditas pool atau mint/freeze authority, karena data itu tidak ada di endpoint ini dan tetap harus dicek on-chain.</p>
+  </section>
+
   <section class="controls" aria-label="Filter">
     <label>Cari <input id="q" type="search" placeholder="Nama, simbol, kategori…"></label>
     <label>Jenis
@@ -44,7 +51,8 @@
   </section>
 
   <section>
-    <h2>Board ranking <span id="count" class="muted"></span></h2>
+    <h2>Board ranking contoh (token + protokol tanpa token) <span id="count" class="muted"></span></h2>
+    <p class="muted">Board di bawah ini tetap <strong>data contoh berlabel</strong> untuk menunjukkan detail likuiditas/authority dan protokol tanpa token, yang belum ada sumber live-nya di halaman statis ini.</p>
     <div id="board" class="grid"></div>
     <p id="empty" class="muted" hidden>Tidak ada hasil untuk filter ini.</p>
   </section>
@@ -77,15 +85,16 @@
   </section>
 
   <section class="panel">
-    <h2>Cara data live akan disambungkan</h2>
-    <p><strong>CoinGecko API</strong> jadi inti data harga, market cap, volume, dan kategori token long-tail. API key dibaca dari environment variable <code>COINGECKO_API_KEY</code> di <code>main.ts</code> — tidak pernah di-hardcode di kode dan tidak ditaruh di browser.</p>
+    <h2>Cara data live disambungkan</h2>
+    <p><strong>CoinGecko API</strong> jadi inti data harga, market cap, volume 24 jam, dan perubahan 24 jam token ekosistem Solana di board live di atas — diambil langsung dari endpoint publik CoinGecko saat halaman dibuka, <strong>tanpa API key di browser</strong>. Kalau fetch gagal (misalnya rate-limit), board live menampilkan pesan gagal dan board contoh berlabel tetap bisa dipakai; angka contoh tidak pernah diklaim sebagai live.</p>
+    <p>Untuk pemakaian server-side dengan kuota lebih besar, API key dibaca dari environment variable <code>COINGECKO_API_KEY</code> di <code>main.ts</code> — tidak pernah di-hardcode di kode dan tidak ditaruh di browser. Lihat <code>.env.example</code>.</p>
     <p><strong>Solana</strong> dipakai untuk alamat mint, link explorer publik, dan (nanti) connect wallet publik untuk membaca saldo — tanpa meminta private key.</p>
     <p><strong>DefiLlama snapshot</strong> (untuk make.fun) dipakai di <code>main.ts</code> untuk menyaring protokol tanpa token dan bukan wrapped/staked product, lalu ranking berdasarkan TVL, umur, dan aktivitas contoh.</p>
   </section>
 </main>
 
 <footer>
-  <p>LongTail Radar Indonesia — prototipe. Data di halaman ini adalah <strong>data contoh</strong> untuk demo. Bukan nasihat keuangan.</p>
+  <p>LongTail Radar Indonesia — prototipe. Board live memakai data asli dari <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a>; board ranking di bawahnya adalah <strong>data contoh berlabel</strong>. Bukan nasihat keuangan.</p>
 </footer>
 <script src="app.js"></script>
 </body>
